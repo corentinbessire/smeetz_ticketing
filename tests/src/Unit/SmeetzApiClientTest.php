@@ -29,7 +29,7 @@ final class SmeetzApiClientTest extends UnitTestCase {
   /**
    * Requests sent.
    *
-   * @var array<int, array{request: \Psr\Http\Message\RequestInterface}>
+   * @var array<int, array{request: \Psr\Http\Message\RequestInterface, response: \Psr\Http\Message\ResponseInterface|null, error: mixed, options: array<mixed>}>
    */
   private array $history = [];
 
