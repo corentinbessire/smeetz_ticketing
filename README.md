@@ -70,7 +70,8 @@ set in the formatter) instead of the button.
    skipped, and each item is matched to the Smeetz slot that starts at that
    time (within a minute). Optionally, name a list field the sync keeps in
    step (for a site that already shows its own status), with the value to
-   write for each state.
+   write for each state. The sync reopens only what it marked sold out
+   itself: a session an editor closed by hand stays closed.
 4. **Check every** (settings form) sets the interval, 10 minutes by default;
    0 turns the sync off. `drush smeetz:sync` runs it on demand.
 

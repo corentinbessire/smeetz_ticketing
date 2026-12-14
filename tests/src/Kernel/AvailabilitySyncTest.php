@@ -281,9 +281,9 @@ final class AvailabilitySyncTest extends SmeetzKernelTestBase {
   }
 
   /**
-   * Tests the copy into a list field named in the field settings.
+   * Adds a status list field and has the sync keep it in step.
    */
-  public function testStatusField(): void {
+  private function createStatusField(): void {
     FieldStorageConfig::create([
       'field_name' => 'field_status',
       'entity_type' => 'entity_test',
@@ -300,12 +300,43 @@ final class AvailabilitySyncTest extends SmeetzKernelTestBase {
       'status_available' => 'available',
       'status_sold_out' => 'full',
     ]);
+  }
 
+  /**
+   * Tests the copy into a list field named in the field settings.
+   */
+  public function testStatusField(): void {
+    $this->createStatusField();
     $start = $this->now + 86400;
     $session = $this->session(self::OPTION_A, $start);
     $this->mock->append($this->response([[self::OPTION_A, $start, FALSE]]));
     $this->sync()->run();
     $this->assertSame('full', EntityTest::load($session->id())->get('field_status')->value);
+
+    $this->mock->append($this->response([[self::OPTION_A, $start, TRUE]]));
+    $this->sync()->run();
+    $this->assertSame('available', EntityTest::load($session->id())->get('field_status')->value, 'The sync reopens what it closed.');
+  }
+
+  /**
+   * Tests that the first check keeps a status an editor set by hand.
+   */
+  public function testManualStatusIsKept(): void {
+    $this->createStatusField();
+    $start = $this->now + 86400;
+    $closed = $this->session(self::OPTION_A, $start);
+    $closed->set('field_status', 'full')->save();
+    $empty = $this->session(self::OPTION_B, $start);
+
+    $this->mock->append($this->response([
+      [self::OPTION_A, $start, TRUE],
+      [self::OPTION_B, $start, TRUE],
+    ]));
+    $this->sync()->run();
+
+    $this->assertSame(SmeetzTicketItem::AVAILABLE, $this->availability($closed));
+    $this->assertSame('full', EntityTest::load($closed->id())->get('field_status')->value);
+    $this->assertSame('available', EntityTest::load($empty->id())->get('field_status')->value, 'An empty status is filled.');
   }
 
   /**

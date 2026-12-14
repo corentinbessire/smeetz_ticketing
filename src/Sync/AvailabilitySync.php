@@ -232,12 +232,13 @@ final class AvailabilitySync implements AvailabilitySyncInterface {
         foreach ($entities[$id] as $field_name => $deltas) {
           foreach ($deltas as $delta => $availability) {
             $item = $entity->get($field_name)->get($delta);
-            if (!$item || $item->get('availability')->getValue() === $availability) {
+            $previous = $item?->get('availability')->getValue();
+            if (!$item || $previous === $availability) {
               continue;
             }
             $item->set('availability', $availability);
             $item->set('checked', $now);
-            $this->writeStatusField($entity, $field_name, $availability);
+            $this->writeStatusField($entity, $field_name, $availability, $previous);
             $dirty = TRUE;
             $changed++;
           }
@@ -280,17 +281,25 @@ final class AvailabilitySync implements AvailabilitySyncInterface {
   /**
    * Copies the availability into the list field named in the field settings.
    *
+   * "Available" only undoes a "sold out" the sync wrote itself, or fills an
+   * empty field: an editor may have closed the session by hand.
+   *
    * @param \Drupal\Core\Entity\ContentEntityInterface $entity
    *   The entity.
    * @param string $field_name
    *   The ticket field.
    * @param string $availability
    *   The new availability.
+   * @param string|null $previous
+   *   The availability before this run, or NULL if never checked.
    */
-  private function writeStatusField(ContentEntityInterface $entity, string $field_name, string $availability): void {
+  private function writeStatusField(ContentEntityInterface $entity, string $field_name, string $availability, ?string $previous): void {
     $definition = $entity->getFieldDefinition($field_name);
     $status_field = (string) $definition?->getSetting('status_field');
     if ($status_field === '' || !$entity->hasField($status_field)) {
+      return;
+    }
+    if ($availability === SmeetzTicketItem::AVAILABLE && $previous !== SmeetzTicketItem::SOLD_OUT && !$entity->get($status_field)->isEmpty()) {
       return;
     }
     $value = (string) $definition->getSetting($availability === SmeetzTicketItem::SOLD_OUT ? 'status_sold_out' : 'status_available');

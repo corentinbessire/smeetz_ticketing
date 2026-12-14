@@ -2,6 +2,14 @@
 
 All notable changes to this module. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.1.2 - 2026-12-14
+
+### Fixed
+
+- The first availability check no longer overwrites a status an editor set by
+  hand: the sync writes the "available" value only to undo its own "sold out",
+  or to fill an empty field.
+
 ## 0.1.1 - 2026-12-14
 
 ### Added
